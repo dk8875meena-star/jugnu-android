@@ -216,7 +216,7 @@ function reviveRun(){
  const g=G;g.revived=true;g.over=false;g.e=60;g.inv=2.5;g.dcd=0;g.combo=0;g.sh.length=0;
  $('#ov').className='h';
 }
-function start(){.textContent='Level 1';
+function start(){$('#lv').textContent='Level 1';
  G={p:{x:W/2,y:H/2},tx:W/2,ty:H/2,e:100,score:0,t:0,combo:0,ct:0,dt:0,dcd:0,dx:0,dy:-1,inv:0,shake:0,seeds:[],sh:[],pt:[],
     fl:FL.map(f=>({fx:f[0],fy:f[1],b:0,open:0})),over:false,level:1};
  run.time=0;run.maxCombo=0;
