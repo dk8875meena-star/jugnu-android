@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Jugnu: Raat ka Rakhwala</title>
+<meta name="claude:search" content="Jugnu ek chhota HTML5 game hai jisme ek jugnu (firefly) raat ke bagh mein beej jama karta hai, phool khilata hai aur andhere ke saayon se bachta hai. Player ko teen task poore karke star kamane hote hain. Leaderboard mein players ke high score ki competition hoti hai. Dark, glowing arcade look; Firefly, survival aur mission-based arcade game jaisa.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1030;--ink:#f3ecd8;--amber:#ffc857;--teal:#4fe3c1;--rose:#ff7a90;--panel:rgba(27,30,74,.88);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);display:flex;gap:12px;align-items:center;padding:10px 14px;pointer-events:none}
+#bar{flex:1;height:12px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden}
+#bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--rose),var(--amber));transition:width .15s}
+#hud b{font-size:18px;font-weight:700;white-space:nowrap}
+#ms{position:fixed;left:12px;right:104px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;max-width:420px}
+.m{position:relative;overflow:hidden;border-radius:12px;background:var(--panel);padding:6px 12px;display:flex;justify-content:space-between;gap:8px;font-size:14px;line-height:1.3}
+.m i{position:absolute;left:0;top:0;bottom:0;background:rgba(79,227,193,.28)}
+.m span,.m b{position:relative}
+#dash{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:78px;height:78px;border-radius:50%;border:3px solid var(--amber);background:var(--panel);color:var(--amber);font:700 16px 'Baloo 2',system-ui;touch-action:none}
+#dash.cd{opacity:.4}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,9,30,.72);padding:20px}
+#ov.h{display:none}
+#pause{position:fixed;right:14px;top:calc(50px + env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:var(--panel);color:var(--ink);font:800 16px 'Baloo 2',system-ui;touch-action:none}
+.card button+button{margin-left:8px;background:transparent;color:var(--amber);border:2px solid var(--amber)}
+.card{max-width:400px;text-align:left}
+h1{font-size:64px;line-height:1;margin:0 0 6px;font-weight:800;color:var(--amber);text-shadow:0 0 28px rgba(255,200,87,.55)}
+.card p{margin:0 0 10px;font-size:17px;line-height:1.45}
+.card ul{margin:0 0 18px;padding-left:20px;font-size:15px;line-height:1.5}
+.card button{font:700 20px 'Baloo 2',system-ui;background:var(--amber);color:#2a1d00;border:0;border-radius:14px;padding:10px 26px;cursor:pointer}
+.intro{position:relative;overflow-x:hidden;overflow-y:auto;max-height:100%}
+.intro>*{position:relative}
+.intro .fly{position:absolute;inset:0;pointer-events:none}
+.fly s{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 14px 5px rgba(255,200,87,.7);animation:fl 6s ease-in-out infinite}
+.fly s:nth-child(1){left:8%;top:20%}.fly s:nth-child(2){left:85%;top:12%;animation-delay:-2s}.fly s:nth-child(3){left:70%;top:60%;animation-delay:-4s}.fly s:nth-child(4){left:15%;top:75%;animation-delay:-1s}.fly s:nth-child(5){left:50%;top:5%;animation-delay:-3s}
+@keyframes fl{0%,100%{transform:translate(0,0);opacity:.9}50%{transform:translate(18px,-22px);opacity:.3}}
+.card .tag{font-size:20px;font-weight:700;color:var(--teal)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.tiles div{background:var(--panel);border-radius:12px;padding:8px 12px;border-left:4px solid var(--ink);display:grid}
+.tiles div:nth-child(2){border-color:var(--teal)}.tiles div:nth-child(3){border-color:var(--amber)}.tiles div:nth-child(4){border-color:var(--rose)}
+.tiles b{font-size:17px}.tiles span{font-size:13px;line-height:1.35;opacity:.85}
+#bs{display:block;margin-top:10px;opacity:.8;font-size:14px}
+.card .note{font-size:14px;opacity:.85}
+.card button:disabled{opacity:.4;cursor:not-allowed}
+#nm{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:10px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.2);background:var(--panel);color:var(--ink);font:600 17px 'Baloo 2',system-ui}
+.card button{margin-bottom:8px}
+.lb{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:6px}
+.lb li{display:flex;gap:12px;background:var(--panel);border-radius:10px;padding:6px 12px;font-size:17px}
+.lb li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb li b:first-child{min-width:22px}
+.lb li:nth-child(-n+3) b:first-child{color:var(--amber)}
+.lb li b:last-child{color:var(--teal)}
+.lb li.me{outline:2px solid var(--amber)}
+.adbox{border:2px dashed var(--amber);border-radius:14px;padding:22px;text-align:center;margin-bottom:12px;display:grid;gap:6px}
+.adbox b{font-size:20px}.adbox #ac{font-size:44px;font-weight:800;color:var(--amber)}
+@media (prefers-reduced-motion:reduce){.fly s{animation:none}}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%) translateY(-20px);background:var(--teal);color:#06302a;font-weight:700;padding:8px 18px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
+#toast.s{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){#toast,#bar i{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><b>Chamak</b><div id="bar"><i></i></div><b id="sc">0</b><b id="st">0 ★</b></div>
+<div id="ms"></div>
+<button id="dash">Chamak</button>
+<button id="pause" aria-label="Pause">II</button>
+<div id="toast"></div>
+<div id="ov"><div class="card intro">
+<div class="fly" aria-hidden="true"><s></s><s></s><s></s><s></s><s></s></div>
+<h1>Jugnu</h1>
+<p class="tag">Andhere bagh ka akela roshan jugnu</p>
+<p>Teri chamak hi bagh ki roshni hai. Beej khao, phool khilao, saayon se bacho aur task poore karke star kamao.</p>
+<div class="tiles">
+<div><b>Chalao</b><span>Mouse, ungli ya arrow keys se</span></div>
+<div><b>Khao</b><span>Teal beej se chamak aur combo</span></div>
+<div><b>Khilao</b><span>Phool ke paas ruko, woh khil jayega</span></div>
+<div><b>Bhagao</b><span>Chamak button ya Space se saaye todo</span></div>
+</div>
+<p>Neeche ke 3 task poore karo, star jeeto aur apna best score todo.</p>
+<input id="nm" maxlength="14" placeholder="Apna naam likho" autocomplete="off" aria-label="Apna naam">
+<button id="go">Start</button><button id="lbb">Leaderboard</button>
+<small id="bs"></small>
+</div></div>
+<script>
+const R=Math.random,$=s=>document.querySelector(s);
+const cv=$('#c'),cx=cv.getContext('2d');
+let W,H,dpr;
+function rs(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',rs);rs();
+
+const sk=[];for(let i=0;i<70;i++)sk.push({x:R(),y:R()*.85,r:R()*1.3+.3,p:R()*6});
+const FL=[[.18,.34],[.82,.32],[.28,.74],[.74,.7]];
+
+let best=0,stars=0;
+try{best=+localStorage.getItem('jugnu_best')||0}catch(e){}
+const life={seeds:0,blooms:0,shadows:0},run={time:0,maxCombo:0};
+const tier={seed:0,bloom:0,shadow:0,combo:0,survive:0};
+const DEF={
+ seed:{t:n=>n+' jugnu-beej jama karo',b:8,s:4,cum:'seeds'},
+ bloom:{t:n=>n+' phool khilao',b:2,s:1,cum:'blooms'},
+ shadow:{t:n=>n+' saaye Chamak se bhagao',b:2,s:1,cum:'shadows'},
+ combo:{t:n=>n+'x combo banao',b:3,s:1,run:'maxCombo'},
+ survive:{t:n=>n+' second bachho',b:20,s:10,run:'time'}
+};
+let missions=[null,null,null];
+function newM(i){
+ missions[i]=null;
+ const used=missions.filter(Boolean).map(m=>m.k);
+ const ks=Object.keys(DEF).filter(k=>!used.includes(k));
+ const k=ks[R()*ks.length|0],d=DEF[k];
+ missions[i]={k,n:d.b+d.s*tier[k],start:d.cum?life[d.cum]:0};
+}
+const prog=m=>{const d=DEF[m.k];return Math.min(m.n,Math.floor(d.cum?life[d.cum]-m.start:run[d.run]))};
+for(let i=0;i<3;i++)newM(i);
+function renderM(){
+ $('#ms').innerHTML=missions.map(m=>{const p=prog(m);return '<div class="m"><i style="width:'+(p/m.n*100)+'%"></i><span>'+DEF[m.k].t(m.n)+'</span><b>'+p+'/'+m.n+'</b></div>'}).join('');
+ $('#st').textContent=stars+' ★';
+}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.className='s';clearTimeout(tt);tt=setTimeout(()=>e.className='',1800)}
+
+let G=null,keys={};
+let AC=null,muted=false;
+const INTRO=$('#ov').innerHTML;
+let db=null,me=null,rows=[],pname='';
+try{pname=localStorage.getItem('jugnu_name')||''}catch(e){}
+function readName(){
+ const e=$('#nm');
+ if(e){pname=e.value.trim().slice(0,14)||pname||'Jugnu'+(100+(R()*900|0));try{localStorage.setItem('jugnu_name',pname)}catch(x){}}
+}
+function bindIntro(){
+ $('#go').onclick=start;
+ $('#lbb').onclick=()=>showLB(showIntro);
+ $('#nm').value=pname;
+ $('#bs').textContent=best?'Tumhara best: '+best:'';
+}
+function showIntro(){const o=$('#ov');o.className='';o.innerHTML=INTRO;bindIntro()}
+(async()=>{try{
+ if(typeof claude==='undefined')return;
+ const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+ if(!d)return;
+ db=d;me=u?await u.id():null;
+ d.collection('scores').orderBy('best','desc').limit(20).onSnapshot(s=>{rows=s.docs.map(x=>({id:x.id,name:String(x.data().name||''),best:Number(x.data().best)||0}))},()=>{});
+}catch(e){}})();
+async function submitScore(sc){
+ if(!db||!me||!pname||sc<=0)return;
+ try{
+  const ref=db.doc('scores/'+me),s=await ref.get();
+  if(s.exists&&Number(s.data().best)>=sc)return;
+  await ref.set({name:pname,best:sc,at:Date.now()});
+ }catch(e){}
+}
+function showLB(back){
+ const o=$('#ov');o.className='';
+ let h='<div class="card"><h1>Top Jugnu</h1>';
+ if(!db)h+='<p>Leaderboard abhi connect nahi ho paya. Tumhara best score: <b>'+best+'</b></p>';
+ else if(!rows.length)h+='<p>Abhi koi score nahi hai. Pehle champion tum bano!</p>';
+ else h+='<ol class="lb" id="lbl"></ol>';
+ o.innerHTML=h+'<button id="bk">Wapas</button></div>';
+ const l=$('#lbl');
+ if(l)rows.slice(0,10).forEach((r,i)=>{
+  const li=document.createElement('li');if(r.id===me)li.className='me';
+  const a=document.createElement('b'),n=document.createElement('span'),s=document.createElement('b');
+  a.textContent=i+1;n.textContent=r.name||'Jugnu';s.textContent=r.best;
+  li.append(a,n,s);l.append(li);
+ });
+ $('#bk').onclick=back;
+}
+function initAudio(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function tone(f,t0,d,type,v){if(!AC||muted)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;const n=AC.currentTime+t0;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.01);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d+.02)}
+const NOTES=[523,587,659,784,880,1047,1175,1319];
+function chime(c){const f=NOTES[Math.min(c-1,7)];tone(f,0,.18,'sine',.22);tone(f*2,.06,.22,'triangle',.12)}
+function fanfare(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.25,'triangle',.2))}
+function setPause(v){
+ if(!G||G.over||v===!!G.paused)return;
+ G.paused=v;const o=$('#ov');
+ if(v){
+  o.className='';
+  o.innerHTML='<div class="card"><h1>Pause</h1><p>Khel ruka hua hai. Ready ho to wapas aao.</p><button id="rs">Resume</button><button id="sn">Sound: '+(muted?'OFF':'ON')+'</button></div>';
+  $('#rs').onclick=()=>setPause(false);
+  $('#sn').onclick=()=>{muted=!muted;$('#sn').textContent='Sound: '+(muted?'OFF':'ON')};
+ }else o.className='h';
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+// Real rewarded ad is shown by the Android native AdMob SDK.
+// The game grants the revive only after the native SDK confirms the earned reward.
+let pendingRewardCallback=null;
+function rewardedAd(onReward){
+ const o=$('#ov');
+ pendingRewardCallback=onReward;
+ o.className='';
+ o.innerHTML='<div class="card"><div class="adbox"><small>Sponsored</small><b>Rewarded Ad</b><span id="ac">…</span></div><p id="am">Ad load ho raha hai. Ad poora dekhne par 60 chamak milegi.</p><button id="ax">Band karo</button></div>';
+ $('#ax').onclick=()=>{pendingRewardCallback=null;end()};
+ if(window.Android && typeof Android.showRewardedAd==='function'){
+   Android.showRewardedAd();
+ }else{
+   $('#am').textContent='AdMob wala Android app zaroori hai. Browser mein reward nahi milega.';
+ }
+}
+window.onAdRewarded=function(){
+ const cb=pendingRewardCallback;
+ pendingRewardCallback=null;
+ if(typeof cb==='function') cb();
+};
+window.onAdFailed=function(message){
+ pendingRewardCallback=null;
+ const am=$('#am');
+ if(am) am.textContent=message||'Abhi ad available nahi hai. Dobara koshish karo.';
+};
+window.onAdClosedWithoutReward=function(){
+ pendingRewardCallback=null;
+ end();
+};
+function reviveRun(){
+ const g=G;g.revived=true;g.over=false;g.e=60;g.inv=2.5;g.dcd=0;g.combo=0;g.sh.length=0;
+ $('#ov').className='h';
+}
+function start(){
+ G={p:{x:W/2,y:H/2},tx:W/2,ty:H/2,e:100,score:0,t:0,combo:0,ct:0,dt:0,dcd:0,dx:0,dy:-1,inv:0,shake:0,seeds:[],sh:[],pt:[],
+    fl:FL.map(f=>({fx:f[0],fy:f[1],b:0,open:0})),over:false};
+ run.time=0;run.maxCombo=0;
+ readName();initAudio();$('#ov').className='h';renderM();
+}
+function burst(x,y,c,n){for(let i=0;i<n;i++){const a=R()*6.28,s=30+R()*110;G.pt.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.5+R()*.4,c})}}
+function dash(){
+ if(!G||G.over||G.paused||G.dcd>0)return;
+ const p=G.p;let dx=G.tx-p.x,dy=G.ty-p.y,d=Math.hypot(dx,dy);
+ if(d>8){G.dx=dx/d;G.dy=dy/d}
+ G.dt=.22;G.dcd=1.6;
+}
+function complete(i){
+ const m=missions[i];tier[m.k]++;stars++;
+ G.e=Math.min(100,G.e+20);G.score+=100;
+ toast('Task poora! +1 star, +20 chamak');fanfare();
+ burst(G.p.x,G.p.y,'#ffc857',24);
+ newM(i);renderM();
+}
+function end(){
+ G.over=true;
+ submitScore(G.score);if(G.score>best){best=G.score;try{localStorage.setItem('jugnu_best',best)}catch(e){}}
+ $('#ov').className='';
+ $('#ov').innerHTML='<div class="card"><h1>Andhera!</h1><p>Chamak khatam ho gayi. Tumne '+Math.floor(G.t)+' second tak bagh roshan rakha.</p><p>Score: <b>'+G.score+'</b><br>Best: <b>'+best+'</b><br>Total star: <b>'+stars+'</b></p><p>Adhure task neeche wait kar rahe hain.</p>'+(G.revived?'':'<p class="note">Ek ad dekho aur isi run mein 60 chamak ke saath wapas jiyo.</p><button id="ad">Ad dekho, wapas jiyo</button>')+'<button id="go">Dobara khelo</button><button id="lbb">Leaderboard</button></div>';$('#lbb').onclick=()=>showLB(end);if(!G.revived)$('#ad').onclick=()=>rewardedAd(reviveRun);
+ $('#go').onclick=start;
+}
+$('#go').onclick=start;
+
+addEventListener('pointermove',e=>{if(G){G.tx=e.clientX;G.ty=e.clientY}});
+addEventListener('pointerdown',e=>{if(G){G.tx=e.clientX;G.ty=e.clientY}});
+$('#dash').addEventListener('pointerdown',e=>{e.stopPropagation();dash()});
+$('#pause').addEventListener('pointerdown',e=>{e.stopPropagation();if(G)setPause(!G.paused)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Enter')$('#go').click();return}keys[e.key.toLowerCase()]=1;if(e.key===' '){e.preventDefault();if(!G||G.over)return;dash()}if(e.key==='Enter'&&(!G||G.over))start();if((e.key==='p'||e.key==='Escape')&&G&&!G.over)setPause(!G.paused)});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+
+function fpos(f){return{x:f.fx*W,y:f.fy*H}}
+
+function update(dt){
+ const g=G,p=g.p;
+ g.t+=dt;run.time=g.t;
+ g.e-=Math.min(2.5+g.t*.03,6)*dt;
+ // keyboard
+ let kx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0),ky=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
+ if(kx||ky){g.tx=p.x+kx*140;g.ty=p.y+ky*140}
+ // move
+ if(g.dt>0){
+  g.dt-=dt;p.x+=g.dx*640*dt;p.y+=g.dy*640*dt;
+  if(R()<.8)g.pt.push({x:p.x,y:p.y,vx:0,vy:0,l:.35,c:'#ffc857'});
+ }else{
+  const dx=g.tx-p.x,dy=g.ty-p.y,d=Math.hypot(dx,dy);
+  if(d>4){const s=Math.min(d*6,230);p.x+=dx/d*s*dt;p.y+=dy/d*s*dt}
+ }
+ p.x=Math.max(14,Math.min(W-14,p.x));p.y=Math.max(60,Math.min(H-14,p.y));
+ g.dcd=Math.max(0,g.dcd-dt);g.inv-=dt;g.shake=Math.max(0,g.shake-dt);
+ // seeds
+ if(g.seeds.length<10&&R()<dt*1.5)g.seeds.push({x:40+R()*(W-80),y:80+R()*(H-200),ph:R()*6});
+ for(let i=g.seeds.length-1;i>=0;i--){
+  const s=g.seeds[i];
+  if(Math.hypot(s.x-p.x,s.y-p.y)<24){
+   g.seeds.splice(i,1);
+   g.combo=g.ct>0?g.combo+1:1;g.ct=2;
+   run.maxCombo=Math.max(run.maxCombo,g.combo);
+   g.e=Math.min(100,g.e+10);g.score+=10*g.combo;life.seeds++;
+   burst(s.x,s.y,'#4fe3c1',8);chime(g.combo);
+  }
+ }
+ g.ct-=dt;if(g.ct<=0)g.combo=0;
+ // shadows
+ const want=Math.min(2+Math.floor(g.t/12),8);
+ if(g.sh.length<want&&R()<dt*.8){
+  const side=R()*4|0;
+  g.sh.push({x:side<2?(side?W+30:-30):R()*W,y:side>=2?(side==2?-30:H+30):R()*H,r:20+R()*12,a:R()*6,w:R()*6});
+ }
+ for(let i=g.sh.length-1;i>=0;i--){
+  const s=g.sh[i];
+  const dx=p.x-s.x,dy=p.y-s.y,d=Math.hypot(dx,dy)||1;
+  s.w+=dt*2;
+  const sp=45+Math.min(g.t,120)*.55;
+  s.x+=(dx/d*sp+Math.cos(s.w)*30)*dt;s.y+=(dy/d*sp+Math.sin(s.w*1.3)*30)*dt;
+  if(d<s.r+12){
+   if(g.dt>0){
+    g.sh.splice(i,1);g.score+=30;life.shadows++;burst(s.x,s.y,'#ff7a90',16);
+   }else if(g.inv<=0){
+    g.e-=20;g.inv=1.2;g.shake=.3;
+    p.x+=dx/d*50;p.y+=dy/d*50;s.x-=dx/d*60;s.y-=dy/d*60;
+    burst(p.x,p.y,'#ff7a90',10);
+   }
+  }
+ }
+ // flowers
+ for(const f of g.fl){
+  const fp=fpos(f);
+  if(f.open>0){f.open-=dt;if(f.open<=0)f.b=0}
+  else if(Math.hypot(fp.x-p.x,fp.y-p.y)<58){
+   f.b+=dt/1.4;
+   if(f.b>=1){f.b=1;f.open=10;g.e=Math.min(100,g.e+15);g.score+=50;life.blooms++;burst(fp.x,fp.y,'#ffc857',20)}
+  }else f.b=Math.max(0,f.b-dt*.5);
+ }
+ for(let i=g.pt.length-1;i>=0;i--){const q=g.pt[i];q.l-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.l<=0)g.pt.splice(i,1)}
+ for(let i=0;i<3;i++)if(prog(missions[i])>=missions[i].n)complete(i);
+ if(g.e<=0)end();
+}
+
+function drawFlower(f,t){
+ const fp=fpos(f),r=6+f.b*17;
+ cx.strokeStyle='#1d6b55';cx.lineWidth=3;cx.beginPath();cx.moveTo(fp.x,fp.y+48);cx.quadraticCurveTo(fp.x+8,fp.y+25,fp.x,fp.y);cx.stroke();
+ if(f.open>0){const gr=cx.createRadialGradient(fp.x,fp.y,0,fp.x,fp.y,70);gr.addColorStop(0,'rgba(255,200,87,.45)');gr.addColorStop(1,'rgba(255,200,87,0)');cx.fillStyle=gr;cx.fillRect(fp.x-70,fp.y-70,140,140)}
+ cx.fillStyle=f.b>0?'#ff9db0':'#b56a8a';
+ for(let i=0;i<6;i++){const a=i/6*6.28+t*.2;cx.beginPath();cx.ellipse(fp.x+Math.cos(a)*r*.6,fp.y+Math.sin(a)*r*.6,r*.5,r*.3,a,0,6.28);cx.fill()}
+ cx.fillStyle='#ffc857';cx.beginPath();cx.arc(fp.x,fp.y,4+f.b*3,0,6.28);cx.fill();
+ if(f.b>0&&f.b<1){cx.strokeStyle='#4fe3c1';cx.lineWidth=3;cx.beginPath();cx.arc(fp.x,fp.y,34,-1.57,-1.57+f.b*6.28);cx.stroke()}
+}
+
+function draw(){
+ const t=performance.now()/1000;
+ const bg=cx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0a0b26');bg.addColorStop(1,'#1a1e4d');
+ cx.fillStyle=bg;cx.fillRect(0,0,W,H);
+ cx.fillStyle='#f3ecd8';
+ for(const s of sk){cx.globalAlpha=.4+.4*Math.sin(t*1.5+s.p);cx.beginPath();cx.arc(s.x*W,s.y*H,s.r,0,6.28);cx.fill()}
+ cx.globalAlpha=1;
+ if(!G)return;
+ const g=G,p=g.p;
+ cx.save();
+ if(g.shake>0)cx.translate((R()-.5)*g.shake*24,(R()-.5)*g.shake*24);
+ for(const f of g.fl)drawFlower(f,t);
+ for(const s of g.seeds){
+  const r=5+Math.sin(t*4+s.ph)*1.5;
+  const gr=cx.createRadialGradient(s.x,s.y,0,s.x,s.y,16);gr.addColorStop(0,'rgba(79,227,193,.9)');gr.addColorStop(1,'rgba(79,227,193,0)');
+  cx.fillStyle=gr;cx.fillRect(s.x-16,s.y-16,32,32);
+  cx.fillStyle='#d8fff5';cx.beginPath();cx.arc(s.x,s.y,r*.6,0,6.28);cx.fill();
+ }
+ for(const s of g.sh){
+  cx.fillStyle='#07071a';cx.strokeStyle='#ff7a90';cx.lineWidth=2;
+  cx.beginPath();for(let i=0;i<=16;i++){const a=i/16*6.28,rr=s.r*(1+.15*Math.sin(a*3+t*4));const x=s.x+Math.cos(a)*rr,y=s.y+Math.sin(a)*rr;i?cx.lineTo(x,y):cx.moveTo(x,y)}
+  cx.closePath();cx.fill();cx.stroke();
+ }
+ for(const q of g.pt){cx.globalAlpha=Math.max(0,q.l*2);cx.fillStyle=q.c;cx.beginPath();cx.arc(q.x,q.y,3,0,6.28);cx.fill()}
+ cx.globalAlpha=1;
+ // darkness shrinks with energy
+ const Rr=90+Math.max(g.e,0)*1.6;
+ const dk=cx.createRadialGradient(p.x,p.y,Rr*.35,p.x,p.y,Rr);
+ dk.addColorStop(0,'rgba(4,5,22,0)');dk.addColorStop(1,'rgba(4,5,22,.86)');
+ cx.fillStyle=dk;cx.fillRect(-30,-30,W+60,H+60);
+ // eyes glow in the dark
+ for(const s of g.sh){cx.fillStyle='#fff3c4';for(const o of[-7,7]){cx.beginPath();cx.arc(s.x+o,s.y-3,3,0,6.28);cx.fill()}}
+ // firefly
+ if(g.inv<=0||Math.floor(t*14)%2){
+  const gr=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,42);gr.addColorStop(0,'rgba(255,200,87,.95)');gr.addColorStop(1,'rgba(255,200,87,0)');
+  cx.fillStyle=gr;cx.fillRect(p.x-42,p.y-42,84,84);
+  cx.fillStyle='rgba(255,255,255,.7)';const fl=Math.sin(t*40)*.5;
+  for(const sg of[-1,1]){cx.beginPath();cx.ellipse(p.x+sg*7,p.y-5,9,4,sg*(-.6+fl),0,6.28);cx.fill()}
+  cx.fillStyle='#fff3c4';cx.beginPath();cx.arc(p.x,p.y,6,0,6.28);cx.fill();
+ }
+ cx.restore();
+ if(g.combo>1){cx.fillStyle='#4fe3c1';cx.font="800 30px 'Baloo 2',system-ui";cx.textAlign='center';cx.fillText('x'+g.combo+' combo',W/2,110)}
+}
+
+let last=performance.now(),acc=0;
+function loop(n){
+ const dt=Math.min((n-last)/1000,.05);last=n;
+ if(G&&!G.over&&!G.paused){
+  update(dt);
+  $('#bar i').style.width=Math.max(0,G.e)+'%';
+  $('#sc').textContent=G.score;
+  $('#dash').className=G.dcd>0?'cd':'';
+  acc+=dt;if(acc>.2){acc=0;renderM()}
+ }
+ draw();requestAnimationFrame(loop);
+}
+renderM();requestAnimationFrame(loop);
+bindIntro();
+</script>
+</body>
+</html>
